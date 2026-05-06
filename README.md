@@ -9,7 +9,6 @@
   :root { --cream: #f5f0e8; --parchment: #e8dcc8; --ink: #1a1208; --amber: #c8860a; --rust: #8b3a0f; }
   body { background: var(--cream); font-family: 'Crimson Pro', serif; text-align: center; padding: 10px; margin: 0; }
   
-  /* Overlay for Name and Instructions */
   #overlay { position: fixed; inset: 0; background: rgba(26,18,8,0.95); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--cream); padding: 20px; }
   #overlay input { padding: 12px; font-size: 1.1rem; border-radius: 8px; border: none; margin: 15px; width: 80%; max-width: 300px; }
   
@@ -27,12 +26,11 @@
   .face-back { background: var(--ink); color: var(--cream); transform: rotateY(180deg); }
   
   button { padding: 12px 30px; border-radius: 25px; border: none; background: var(--amber); color: white; cursor: pointer; font-family: 'Playfair Display'; margin: 5px; font-size: 1rem; }
-  .hidden { display: none; }
+  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 
-<!-- Setup & Instructions Overlay -->
 <div id="overlay">
   <div id="name-section">
     <h2>स्वागत है! अपना नाम लिखें</h2>
@@ -41,7 +39,7 @@
     <button onclick="startGame()">Game शुरू करें</button>
   </div>
   <div id="instruction-section" class="hidden">
-    <h2 style="color: var(--gold);">Get Ready for STAGE 2!</h2>
+    <h2 style="color: #d4a017;">Get Ready for STAGE 2!</h2>
     <p>अगले 3 सेकंड में distraction शुरू होगा।</p>
     <p>आपको "6" कितनी बार आया, याद रखना है!</p>
     <h1 id="countdown" style="font-size: 4rem;">3</h1>
@@ -50,7 +48,7 @@
 
 <div id="game-container">
   <div class="stage-indicator" id="stage-text">STAGE 1: FOCUS MODE</div>
-  <div id="leader-text" style="color: var(--amber); font-weight: bold; margin-top: 5px;"></div>
+  <div id="leader-text" style="color: #c8860a; font-weight: bold; margin-top: 5px;"></div>
   
   <div class="stats">
     <div id="timer">15s</div>
@@ -91,13 +89,13 @@ let distractionInterval;
 let actualSixCount = 0;
 let startTime;
 
-// Leaderboard Logic
 let highScore = localStorage.getItem("highScore") || 0;
 let leaderName = localStorage.getItem("leaderName") || "N/A";
 
 function startGame() {
   playerName = document.getElementById('player-name').value;
   if(!playerName) return alert("कृपया नाम डालें");
+  document.getElementById('name-section').classList.add('hidden');
   document.getElementById('overlay').classList.add('hidden');
   document.getElementById('leader-text').innerText = `Current Leader: ${leaderName} (${highScore})`;
   loadCard();
@@ -110,7 +108,10 @@ function startTimer() {
   timerInterval = setInterval(() => {
     timeLeft--;
     document.getElementById('timer').innerText = timeLeft + "s";
-    if(timeLeft <= 0) { clearInterval(timerInterval); nextAction(); }
+    if(timeLeft <= 0) { 
+        clearInterval(timerInterval); 
+        nextAction(); 
+    }
   }, 1000);
 }
 
@@ -138,28 +139,35 @@ function nextAction() {
     score += 10;
     document.getElementById('score').innerText = score;
     loadCard();
-  } else if (stage === 1) {
-    prepareStage2();
   } else {
-    finishGame();
+    if (stage === 1) {
+      score += 10; // Last question of stage 1
+      document.getElementById('score').innerText = score;
+      prepareStage2();
+    } else {
+      finishGame();
+    }
   }
 }
 
 function prepareStage2() {
   clearInterval(timerInterval);
-  stage = 2;
-  currentIdx = 0;
   document.getElementById('overlay').classList.remove('hidden');
-  document.getElementById('name-section').classList.add('hidden');
   document.getElementById('instruction-section').classList.remove('hidden');
   
   let count = 3;
+  document.getElementById('countdown').innerText = count;
   let cd = setInterval(() => {
     count--;
-    document.getElementById('countdown').innerText = count;
-    if(count <= 0) {
+    if(count > 0) {
+      document.getElementById('countdown').innerText = count;
+    } else {
       clearInterval(cd);
       document.getElementById('overlay').classList.add('hidden');
+      document.getElementById('instruction-section').classList.add('hidden');
+      
+      stage = 2;
+      currentIdx = 0;
       document.getElementById('stage-text').innerText = "STAGE 2: DISTRACTION MODE";
       startTime = Date.now();
       startDistraction();
@@ -174,20 +182,19 @@ function finishGame() {
   let endTime = Date.now();
   let timeTaken = Math.floor((endTime - startTime) / 1000);
   
-  let userCount = prompt(`Stage 2 में '6' कितनी बार आया? (Total Time: ${timeTaken}s)`);
+  let userCount = prompt(`Game Over! Stage 2 में '6' कितनी बार आया? (आपने ${timeTaken}s लिए)`);
   
   if(parseInt(userCount) === actualSixCount) {
-    score += 50 + (100 - timeTaken); // Correct count + time bonus
-    alert(`Correct! Total Score: ${score}`);
+    score += 50 + Math.max(0, (60 - timeTaken)); 
+    alert(`Correct Count! Final Score: ${score}`);
   } else {
-    alert(`Wrong! '6' total ${actualSixCount} baar tha. Score: ${score}`);
+    alert(`Wrong Count! '6' total ${actualSixCount} baar aaya tha. Final Score: ${score}`);
   }
 
-  // Update Leaderboard
   if(score > highScore) {
     localStorage.setItem("highScore", score);
     localStorage.setItem("leaderName", playerName);
-    alert(`बधाई हो ${playerName}! आप नए Leader हैं!`);
+    alert(`New High Score! बधाई हो ${playerName}!`);
   }
   location.reload();
 }
